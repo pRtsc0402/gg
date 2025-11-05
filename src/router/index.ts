@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 
 import HomeView from '../views/HomeView.vue'
 import SpiderView from '../views/SpiderView.vue'
@@ -7,6 +8,8 @@ import FlowerView from '../views/FlowerView.vue'
 import HoneyView from '../views/HoneyView.vue'
 import MonitorView from '../views/MonitorView.vue'
 import SpiderDetail from '../views/SpiderDetail.vue'
+import LoginView from '../views/LoginView.vue'
+import RegisterView from '../views/RegisterView.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/home' },
@@ -18,11 +21,18 @@ const routes: RouteRecordRaw[] = [
   { path: '/spider/:id', component: SpiderDetail, props: true, meta: { title: '爬虫区详情' } },
   { path: '/flower/:id', component: SpiderDetail, props: true, meta: { title: '花卉区详情' } },
   { path: '/honey/:id', component: SpiderDetail, props: true, meta: { title: '蜂房区详情' } },
+  { path: '/login', component: LoginView, meta: { title: '登录' } },
+  { path: '/register', component: RegisterView, meta: { title: '注册' } },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+})
+
+router.beforeEach((to) => {
+  // 关闭登录验证：不再根据 token 拦截路由，所有页面均可访问
+  return true
 })
 
 export default router
