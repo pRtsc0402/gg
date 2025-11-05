@@ -14,6 +14,8 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, Lo
 
     SensorReading findTopBySensor_IdOrderByTsDesc(Long sensorId);
 
+    void deleteBySensor_Id(Long sensorId);
+
     interface LatestMetricProjection {
         String getMetric();
         Double getValue();

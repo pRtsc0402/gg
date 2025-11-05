@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 
 import HomeView from '../views/HomeView.vue'
 import SpiderView from '../views/SpiderView.vue'
@@ -7,6 +8,8 @@ import FlowerView from '../views/FlowerView.vue'
 import HoneyView from '../views/HoneyView.vue'
 import MonitorView from '../views/MonitorView.vue'
 import SpiderDetail from '../views/SpiderDetail.vue'
+import LoginView from '../views/LoginView.vue'
+import RegisterView from '../views/RegisterView.vue'
 
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/home' },
@@ -18,11 +21,22 @@ const routes: RouteRecordRaw[] = [
   { path: '/spider/:id', component: SpiderDetail, props: true, meta: { title: '爬虫区详情' } },
   { path: '/flower/:id', component: SpiderDetail, props: true, meta: { title: '花卉区详情' } },
   { path: '/honey/:id', component: SpiderDetail, props: true, meta: { title: '蜂房区详情' } },
+  { path: '/login', component: LoginView, meta: { title: '登录' } },
+  { path: '/register', component: RegisterView, meta: { title: '注册' } },
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
+})
+
+router.beforeEach((to) => {
+  const publicPaths = ['/home', '/login', '/register']
+  const isPublic = publicPaths.some(p => to.path.startsWith(p))
+  const auth = useAuthStore()
+  if (!isPublic && !auth.token) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
 })
 
 export default router

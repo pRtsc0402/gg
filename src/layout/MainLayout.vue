@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 import { User, SwitchButton, Menu as MenuIcon, DataAnalysis } from '@element-plus/icons-vue'
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 const activeMenu = computed(() => route.path.startsWith('/spider')
 || route.path.startsWith('/flower')
 || route.path.startsWith('/honey')
@@ -42,11 +45,18 @@ const activeMenu = computed(() => route.path.startsWith('/spider')
     <div class="title">智能温室管理系统</div>
     <div class="user">
       <el-icon><User /></el-icon>
-      <span class="username">Admin</span>
-      <el-button type="danger" size="small">
-        <el-icon><SwitchButton /></el-icon>
-        退出
-      </el-button>
+      <span class="username">{{ auth.username || '游客' }}</span>
+      <template v-if="auth.token">
+        <el-button type="danger" size="small" @click="() => { auth.logout(); router.push('/login') }">
+          <el-icon><SwitchButton /></el-icon>
+          退出
+        </el-button>
+      </template>
+      <template v-else>
+        <el-button type="primary" size="small" @click="router.push('/login')">
+          登录
+        </el-button>
+      </template>
     </div>
   </el-header>
 

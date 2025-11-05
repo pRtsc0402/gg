@@ -1,9 +1,40 @@
 export const API_BASE = 'http://localhost:8080';
 
+let authToken: string | null = null;
+export function setAuthToken(token: string | null) {
+  authToken = token;
+  if (token) localStorage.setItem('auth_token', token);
+  else localStorage.removeItem('auth_token');
+}
+
+function getTokenFromStorage() {
+  if (authToken) return authToken;
+  const t = localStorage.getItem('auth_token');
+  authToken = t;
+  return t;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getTokenFromStorage();
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     ...init,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+  return res.json() as Promise<T>;
+}
+
+async function requestForm<T>(path: string, form: FormData, extra?: RequestInit): Promise<T> {
+  const token = getTokenFromStorage();
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers,
+    body: form,
+    ...extra,
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
   return res.json() as Promise<T>;
@@ -15,8 +46,27 @@ export type BucketReading = { bucketStart: string; avgValue: number };
 export type ZoneDevice = { id: number; name: string; status: 'online' | 'offline'; updatedAt: string };
 export type Zone = { id: number; name: string; description?: string };
 export type ZoneAvg = { zoneId: number; zoneName: string; avgTemp: number | null; avgHum: number | null };
+export type Species = { id: number; name: string; description?: string; imageUrl?: string };
+export type DeviceCreate = { name: string; model?: string; serialNo?: string; isActive?: boolean };
+export type DeviceUpdate = Partial<DeviceCreate>;
 
 export const api = {
+  // auth
+  register(username: string, password: string, email?: string) {
+    return request<{ token: string; username: string }>(`/auth/register`, {
+      method: 'POST',
+      body: JSON.stringify({ username, password, email }),
+    });
+  },
+  login(username: string, password: string) {
+    return request<{ token: string; username: string }>(`/auth/login`, {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+  },
+  me() {
+    return request<{ id: number; username: string; email?: string }>(`/auth/me`);
+  },
   getLatestMetrics(zoneId: number) {
     return request<LatestMetric[]>(`/zones/${zoneId}/metrics/latest`);
   },
@@ -41,5 +91,33 @@ export const api = {
     const bucketSeconds = bucket;
     const url = `/sensors/${sensorId}/readings?from=${encodeURIComponent(fromISO)}&to=${encodeURIComponent(toISO)}&bucket=${encodeURIComponent(bucketSeconds)}`;
     return request<BucketReading[]>(url);
+  },
+  uploadSpeciesImage(file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return requestForm<{ url: string }>(`/uploads/species`, form);
+  },
+  // device CRUD
+  createDevice(zoneId: number, payload: DeviceCreate) {
+    return request(`/zones/${zoneId}/devices`, { method: 'POST', body: JSON.stringify(payload) });
+  },
+  updateDevice(deviceId: number, payload: DeviceUpdate) {
+    return request(`/devices/${deviceId}`, { method: 'PUT', body: JSON.stringify(payload) });
+  },
+  deleteDevice(deviceId: number) {
+    return request<void>(`/devices/${deviceId}`, { method: 'DELETE' });
+  },
+  // species CRUD under device
+  getDeviceSpecies(deviceId: number) {
+    return request<Species[]>(`/devices/${deviceId}/species`);
+  },
+  createDeviceSpecies(deviceId: number, payload: Omit<Species, 'id'>) {
+    return request<Species>(`/devices/${deviceId}/species`, { method: 'POST', body: JSON.stringify(payload) });
+  },
+  updateDeviceSpecies(deviceId: number, speciesId: number, payload: Omit<Species, 'id'>) {
+    return request<Species>(`/devices/${deviceId}/species/${speciesId}`, { method: 'PUT', body: JSON.stringify(payload) });
+  },
+  deleteDeviceSpecies(deviceId: number, speciesId: number) {
+    return request<void>(`/devices/${deviceId}/species/${speciesId}`, { method: 'DELETE' });
   },
 };
