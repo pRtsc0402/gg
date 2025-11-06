@@ -243,7 +243,7 @@ function statusClass(s: 'ok' | 'low' | 'high' | 'unknown') {
           <div class="block-title">{{ b.name }}</div>
           <div class="block-meta">
             <el-tag :type="b.status === 'online' ? 'success' : 'danger'">
-              {{ b.status === 'online' ? '在线' : '在线' }}
+              {{ b.status === 'online' ? '在线' : '离线' }}
             </el-tag>
             <span class="updated">更新{{ b.updatedAt }}</span>
           </div>
@@ -264,117 +264,133 @@ function statusClass(s: 'ok' | 'low' | 'high' | 'unknown') {
               <div v-for="s in speciesMap[b.id] || []" :key="s.id" class="species-item">
                 <img v-if="s.imageUrl" :src="toImageUrl(s.imageUrl)" alt="species" />
                 <div class="species-text">
-                  <div class="name">{{ s.name }} <el-tag type="info" size="small">{{ s.type || 'δ֪' }}</el-tag></div>
+                  <div class="name">{{ s.name }} <el-tag type="info" size="small">{{ s.type || '未知' }}</el-tag></div>
                   <div class="desc">{{ s.description }}</div>
                   <div class="env">
-                    <span>乱码2{{ s.tempMin != null ? s.tempMin + 'C' : '' }} - {{ s.tempMax != null ? s.tempMax + 'C' : '' }}</span>
-                    <span class="sep">11</span>
-                    <span>乱码3{{ s.soilMoistureMin != null ? s.soilMoistureMin + '%' : '' }} - {{ s.soilMoistureMax != null ? s.soilMoistureMax + '%' : '' }}</span>
+                    <span>温度：{{ s.tempMin != null ? s.tempMin + 'C' : '' }} - {{ s.tempMax != null ? s.tempMax + 'C' : '' }}</span>
+                    <span class="sep">|</span>
+                    <span>土壤湿度：{{ s.soilMoistureMin != null ? s.soilMoistureMin + '%' : '' }} - {{ s.soilMoistureMax != null ? s.soilMoistureMax + '%' : '' }}</span>
                   </div>
                   <div class="hints" v-if="hintBy(b.id, s.id)">
                     <span :class="statusClass(hintBy(b.id, s.id)!.tempStatus)">{{ hintBy(b.id, s.id)!.tempMessage }}</span>
-                    <span class="sep">22</span>
+                    <span class="sep">|</span>
                     <span :class="statusClass(hintBy(b.id, s.id)!.moistureStatus)">{{ hintBy(b.id, s.id)!.moistureMessage }}</span>
                   </div>
                   <div class="hints" v-else>
-                    <span class="hint-unknown">33</span>
+                    <span class="hint-unknown">暂无提示</span>
                   </div>
                   <div class="ops">
-                    <el-button size="small" @click="openEditSpecies(b.id, s)">test</el-button>
-                    <el-popconfirm title="test" @confirm="deleteSpecies(b.id, s.id)">
+                    <el-button size="small" @click="openEditSpecies(b.id, s)">编辑</el-button>
+                    <el-popconfirm title="删除物种" @confirm="deleteSpecies(b.id, s.id)">
                       <template #reference><el-button size="small" type="danger">删除</el-button></template>
                     </el-popconfirm>
                   </div>
                 </div>
               </div>
-              <div v-if="!(speciesMap[b.id] && speciesMap[b.id].length)" class="empty">乱码1</div>
+              <div v-if="!(speciesMap[b.id] && speciesMap[b.id].length)" class="empty">暂无物种</div>
             </div>
           </div>
         </el-card>
       </el-col>
     </el-row>
 
-    <el-empty v-if="!loading && blocks.length === 0" description="乱码4" />
+    <el-empty v-if="!loading && blocks.length === 0" description="暂无区块" />
     <el-skeleton v-if="loading" :rows="4" animated />
   </el-card>
 
-  <!-- �������� -->
-  <el-dialog v-model="dialog.addBlock" title="乱码5" width="420px" :close-on-click-modal="false">
+  <!-- 新增区块 -->
+  <el-dialog v-model="dialog.addBlock" title="新增区块" width="420px" :close-on-click-modal="false">
     <el-form label-width="90px">
-      <el-form-item label="乱码6"><el-input v-model="blockForm.name" placeholder="乱码7" /></el-form-item>
+      <el-form-item label="名称"><el-input v-model="blockForm.name" placeholder="请输入名称" /></el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="dialog.addBlock=false">乱码8</el-button>
-      <el-button type="primary" :loading="submitting" @click="submitAddBlock">乱码9</el-button>
+      <el-button @click="dialog.addBlock=false">取消</el-button>
+      <el-button type="primary" :loading="submitting" @click="submitAddBlock">确定</el-button>
     </template>
   </el-dialog>
-  <!-- �༭���� -->
-  <el-dialog v-model="dialog.editBlockId" title="乱码11" width="420px" :close-on-click-modal="false">
+  <!-- 编辑区块 -->
+  <el-dialog v-model="dialog.editBlockId" title="编辑区块" width="420px" :close-on-click-modal="false">
     <el-form label-width="90px">
-      <el-form-item label="乱码111"><el-input v-model="blockForm.name" /></el-form-item>
+      <el-form-item label="名称"><el-input v-model="blockForm.name" /></el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="dialog.editBlockId=null">乱码222</el-button>
-      <el-button type="primary" :loading="submitting" @click="submitEditBlock">乱码555</el-button>
+      <el-button @click="dialog.editBlockId=null">取消</el-button>
+      <el-button type="primary" :loading="submitting" @click="submitEditBlock">保存</el-button>
     </template>
   </el-dialog>
-
-  <!-- �������� -->
-  <el-dialog v-model="dialog.addSpeciesDeviceId" title="乱码777" width="520px" :close-on-click-modal="false">
+  
+  <!-- 新增物种 -->
+  <el-dialog v-model="dialog.addSpeciesDeviceId" title="新增物种" width="520px" :close-on-click-modal="false">
     <el-form label-width="90px">
-      <el-form-item label="名称"><el-input v-model="speciesForm.name" placeholder="乱码34124" /></el-form-item>
-      <el-form-item label="简介"><el-input type="textarea" v-model="speciesForm.description" placeholder="乱码12313123" /></el-form-item>
+      <el-form-item label="名称"><el-input v-model="speciesForm.name" placeholder="请输入名称" /></el-form-item>
+      <el-form-item label="简介"><el-input type="textarea" v-model="speciesForm.description" placeholder="简介" /></el-form-item>
       <el-form-item label="类型">
-        <el-input-number v-model="speciesForm.tempMin" :step="0.1" :min="-50" :max="60" placeholder="乱码123123123" />
+        <el-select v-model="speciesForm.type" placeholder="选择类型">
+          <el-option label="草本" value="草本" />
+          <el-option label="木本" value="木本" />
+          <el-option label="多年生" value="多年生" />
+          <el-option label="蜜源" value="蜜源" />
+        </el-select>
       </el-form-item>
-      <el-form-item label="乱码353">
-        <el-input-number v-model="speciesForm.tempMax" :step="0.1" :min="-50" :max="60" placeholder="43434" />
+      <el-form-item label="最低温度(C)">
+        <el-input-number v-model="speciesForm.tempMin" :step="0.1" :min="-50" :max="60" />
       </el-form-item>
-      <el-form-item label="乱码123123">
-        <el-input-number v-model="speciesForm.soilMoistureMin" :step="1" :min="0" :max="100" placeholder="4231413" />
+      <el-form-item label="最高温度(C)">
+        <el-input-number v-model="speciesForm.tempMax" :step="0.1" :min="-50" :max="60" />
       </el-form-item>
-      <el-form-item label="乱码5454">
-        <el-input-number v-model="speciesForm.soilMoistureMax" :step="1" :min="0" :max="100" placeholder="124124" />
+      <el-form-item label="最低湿度(%)">
+        <el-input-number v-model="speciesForm.soilMoistureMin" :step="1" :min="0" :max="100" />
       </el-form-item>
-      <el-form-item label="ͼƬURL"><el-input v-model="speciesForm.imageUrl" placeholder="http(s)://localhost:8080" /></el-form-item>
-      <el-form-item label="乱码1231">
+      <el-form-item label="最高湿度(%)">
+        <el-input-number v-model="speciesForm.soilMoistureMax" :step="1" :min="0" :max="100" />
+      </el-form-item>
+      <el-form-item label="图片URL"><el-input v-model="speciesForm.imageUrl" placeholder="http(s)://" /></el-form-item>
+      <el-form-item label="上传图片">
         <el-upload :auto-upload="false" :limit="1" :show-file-list="true" :on-change="handleSpeciesFileChange">
-          <el-button>zxczxc</el-button>
+          <el-button>选择图片</el-button>
         </el-upload>
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="dialog.addSpeciesDeviceId=null">zxcxzc</el-button>
-      <el-button type="primary" :loading="submitting" @click="submitAddSpecies">zxczxc</el-button>
+      <el-button @click="dialog.addSpeciesDeviceId=null">取消</el-button>
+      <el-button type="primary" :loading="submitting" @click="submitAddSpecies">确定</el-button>
     </template>
   </el-dialog>
-  <!-- �༭���� -->
-  <el-dialog v-model="dialog.editSpecies" title="sadasd" width="520px" :close-on-click-modal="false">
+  <!-- 编辑物种 -->
+  <el-dialog v-model="dialog.editSpecies" title="编辑物种" width="520px" :close-on-click-modal="false">
     <el-form label-width="90px">
-      <el-form-item label="zxczxc"><el-input v-model="speciesForm.name" /></el-form-item>
-      <el-form-item label="ascw"><el-input type="textarea" v-model="speciesForm.description" /></el-form-item>
-      <el-form-item label="asdasdasd">
-        <el-input-number v-model="speciesForm.tempMin" :step="0.1" :min="-50" :max="60" placeholder="asdsad" />
+      <el-form-item label="名称"><el-input v-model="speciesForm.name" /></el-form-item>
+      <el-form-item label="简介"><el-input type="textarea" v-model="speciesForm.description" /></el-form-item>
+      <el-form-item label="类型">
+        <el-select v-model="speciesForm.type" placeholder="选择类型">
+          <el-option label="草本" value="草本" />
+          <el-option label="木本" value="木本" />
+          <el-option label="多年生" value="多年生" />
+          <el-option label="蜜源" value="蜜源" />
+        </el-select>
       </el-form-item>
-      <el-form-item label="ssacasa">
-        <el-input-number v-model="speciesForm.tempMax" :step="0.1" :min="-50" :max="60" placeholder="cwcwqcqw" />
+      <el-form-item label="最低温度(C)">
+        <el-input-number v-model="speciesForm.tempMin" :step="0.1" :min="-50" :max="60" />
       </el-form-item>
-      <el-form-item label="rgrg">
-        <el-input-number v-model="speciesForm.soilMoistureMin" :step="1" :min="0" :max="100" placeholder="thrh" />
+      <el-form-item label="最高温度(C)">
+        <el-input-number v-model="speciesForm.tempMax" :step="0.1" :min="-50" :max="60" />
       </el-form-item>
-      <el-form-item label="wqcxzv">
-        <el-input-number v-model="speciesForm.soilMoistureMax" :step="1" :min="0" :max="100" placeholder="ytjhty" />
+      <el-form-item label="最低湿度(%)">
+        <el-input-number v-model="speciesForm.soilMoistureMin" :step="1" :min="0" :max="100" />
       </el-form-item>
-      <el-form-item label="aswqcb"><el-input v-model="speciesForm.imageUrl" placeholder="http(s)://" /></el-form-item>
-      <el-form-item label="asdasw">
+      <el-form-item label="最高湿度(%)">
+        <el-input-number v-model="speciesForm.soilMoistureMax" :step="1" :min="0" :max="100" />
+      </el-form-item>
+      <el-form-item label="图片URL"><el-input v-model="speciesForm.imageUrl" placeholder="http(s)://" /></el-form-item>
+      <el-form-item label="上传图片">
         <el-upload :auto-upload="false" :limit="1" :show-file-list="true" :on-change="handleSpeciesFileChange">
-          <el-button>wqbyy</el-button>
+          <el-button>选择图片</el-button>
         </el-upload>
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="dialog.editSpecies=null">wqdqwcvv</el-button>
-      <el-button type="primary" :loading="submitting" @click="submitEditSpecies">yujyuju</el-button>
+      <el-button @click="dialog.editSpecies=null">取消</el-button>
+      <el-button type="primary" :loading="submitting" @click="submitEditSpecies">保存</el-button>
     </template>
   </el-dialog>
 </template>
