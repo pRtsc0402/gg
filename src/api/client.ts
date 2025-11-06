@@ -119,7 +119,7 @@ export const api = {
     });
   },
   me() {
-    return request<{ id: number; username: string; email?: string }>(`/auth/me`);
+    return request<{ id: number; username: string; email?: string; isAdmin?: boolean }>(`/auth/me`);
   },
   getLatestMetrics(zoneId: number) {
     return request<LatestMetric[]>(`/zones/${zoneId}/metrics/latest`);
@@ -157,6 +157,19 @@ export const api = {
     const form = new FormData();
     form.append('file', file);
     return requestForm<{ url: string }>(`/uploads/species`, form);
+  },
+  // admin
+  listUsers() {
+    return request<{ id: number; username: string; email?: string; createdAt?: string }[]>(`/admin/users`);
+  },
+  deleteUser(userId: number) {
+    return request<void>(`/admin/users/${userId}`, { method: 'DELETE' });
+  },
+  listAllDevices() {
+    return request<{ id: number; name: string; model?: string; serialNo?: string; isActive?: boolean; zoneId?: number; zoneName?: string }[]>(`/admin/devices`);
+  },
+  listAllSensors() {
+    return request<{ id: number; metric: string; unit: string; isActive?: boolean; deviceId?: number; deviceName?: string; zoneId?: number; zoneName?: string }[]>(`/admin/sensors`);
   },
   // device CRUD
   createDevice(zoneId: number, payload: DeviceCreate) {

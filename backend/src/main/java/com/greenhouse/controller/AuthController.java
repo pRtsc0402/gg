@@ -78,7 +78,8 @@ public class AuthController {
             String username = jwt.getSubject();
             User u = userRepository.findByUsername(username).orElse(null);
             if (u == null) return ResponseEntity.status(401).body("unauthorized");
-            return ResponseEntity.ok(Map.of("id", u.getId(), "username", u.getUsername(), "email", u.getEmail()));
+            boolean isAdmin = Boolean.TRUE.equals(u.getIsAdmin());
+            return ResponseEntity.ok(Map.of("id", u.getId(), "username", u.getUsername(), "email", u.getEmail(), "isAdmin", isAdmin));
         } catch (Exception e) {
             return ResponseEntity.status(401).body("unauthorized");
         }
