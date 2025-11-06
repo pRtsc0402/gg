@@ -1,4 +1,4 @@
-export const API_BASE = 'http://localhost:8080';
+export const API_BASE = 'http://localhost:8081';
 
 let authToken: string | null = null;
 export function setAuthToken(token: string | null) {
@@ -15,9 +15,7 @@ function getTokenFromStorage() {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getTokenFromStorage();
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, {
     headers,
     ...init,
@@ -27,9 +25,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function requestForm<T>(path: string, form: FormData, extra?: RequestInit): Promise<T> {
-  const token = getTokenFromStorage();
   const headers: Record<string, string> = {};
-  if (token) headers['Authorization'] = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers,
@@ -46,9 +42,63 @@ export type BucketReading = { bucketStart: string; avgValue: number };
 export type ZoneDevice = { id: number; name: string; status: 'online' | 'offline'; updatedAt: string };
 export type Zone = { id: number; name: string; description?: string };
 export type ZoneAvg = { zoneId: number; zoneName: string; avgTemp: number | null; avgHum: number | null };
-export type Species = { id: number; name: string; description?: string; imageUrl?: string };
+export type Species = {
+  id: number;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  type?: string;
+  tempMin?: number;
+  tempMax?: number;
+  soilMoistureMin?: number;
+  soilMoistureMax?: number;
+};
 export type DeviceCreate = { name: string; model?: string; serialNo?: string; isActive?: boolean };
 export type DeviceUpdate = Partial<DeviceCreate>;
+export type SpeciesHint = {
+  speciesId: number;
+  name: string;
+  currentTemp?: number | null;
+  tempMin?: number | null;
+  tempMax?: number | null;
+  tempStatus: 'ok' | 'low' | 'high' | 'unknown';
+  tempMessage: string;
+  currentMoisture?: number | null;
+  moistureMin?: number | null;
+  moistureMax?: number | null;
+  moistureStatus: 'ok' | 'low' | 'high' | 'unknown';
+  moistureMessage: string;
+};
+
+export function toImageUrl(u?: string): string {
+  if (!u) return '';
+  try {
+    const base = new URL(API_BASE);
+    // Absolute URL handling
+    if (/^https?:\/\//i.test(u)) {
+      const url = new URL(u);
+      // Normalize '/uploads/...' -> '/...'
+      if (url.pathname.startsWith('/uploads/')) {
+        url.pathname = url.pathname.replace(/^\/uploads\//, '/');
+      }
+      // Align localhost port with API_BASE
+      const isLocal = (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+      if (isLocal && base.port && url.port && url.port !== base.port) {
+        url.port = base.port;
+      }
+      return url.toString();
+    }
+    // Relative path handling
+    let p = u;
+    if (p.startsWith('/uploads/')) {
+      p = p.replace(/^\/uploads\//, '/');
+    }
+    if (p.startsWith('/')) return `${API_BASE}${p}`;
+    return p;
+  } catch {
+    return u || '';
+  }
+}
 
 export const api = {
   // auth
@@ -74,6 +124,10 @@ export const api = {
     const q = metric ? `?metric=${encodeURIComponent(metric)}` : '';
     return request<ZoneSensor[]>(`/zones/${zoneId}/sensors${q}`);
   },
+  getDeviceSensors(deviceId: number, metric?: string) {
+    const q = metric ? `?metric=${encodeURIComponent(metric)}` : '';
+    return request<ZoneSensor[]>(`/devices/${deviceId}/sensors${q}`);
+  },
   getZoneDevices(zoneId: number) {
     return request<ZoneDevice[]>(`/zones/${zoneId}/devices`);
   },
@@ -86,6 +140,9 @@ export const api = {
     if (toISO) q.push(`to=${encodeURIComponent(toISO)}`);
     const qs = q.length ? `?${q.join('&')}` : '';
     return request<ZoneAvg[]>(`/monitor/avg-by-zone${qs}`);
+  },
+  getDeviceLatestMetrics(deviceId: number) {
+    return request<LatestMetric[]>(`/devices/${deviceId}/metrics/latest`);
   },
   getSensorBucketReadings(sensorId: number, fromISO: string, toISO: string, bucket = '5m') {
     const bucketSeconds = bucket;
@@ -110,6 +167,9 @@ export const api = {
   // species CRUD under device
   getDeviceSpecies(deviceId: number) {
     return request<Species[]>(`/devices/${deviceId}/species`);
+  },
+  getDeviceSpeciesHints(deviceId: number) {
+    return request<SpeciesHint[]>(`/devices/${deviceId}/species/hints`);
   },
   createDeviceSpecies(deviceId: number, payload: Omit<Species, 'id'>) {
     return request<Species>(`/devices/${deviceId}/species`, { method: 'POST', body: JSON.stringify(payload) });

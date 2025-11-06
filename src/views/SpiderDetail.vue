@@ -6,7 +6,7 @@ import * as echarts from 'echarts'
 const route = useRoute()
 const router = useRouter()
 
-const id = computed(() => String(route.params.id || ''))
+const deviceId = computed(() => Number(route.params.id || 0))
 const moduleKey = computed<string>(() => route.path.split('/')[1] || 'spider')
 const moduleNameMap: Record<string, string> = {
   spider: '爬虫区',
@@ -36,14 +36,11 @@ const round = (v: any, d = DECIMALS) => (typeof v === 'number' && Number.isFinit
 const roundArr = (arr: any[]) => arr.map(v => round(v))
 const formatNumber = (v: any, d = DECIMALS) => (typeof v === 'number' && Number.isFinite(v)) ? (v).toFixed(d) : String(v)
 
-const zoneIdMap: Record<string, number> = { spider: 3, flower: 1, honey: 2 }
-
 const fetchData = async () => {
   loading.value = true
   try {
-    const zoneId = zoneIdMap[moduleKey.value] || 1
-    // 最新值
-    const latest = await api.getLatestMetrics(zoneId)
+    // 最新值：按设备
+    const latest = await api.getDeviceLatestMetrics(deviceId.value)
     const latestMap = Object.fromEntries(latest.map(m => [m.metric, m]))
     // 历史曲线（按选择的时间范围与桶）
     const to = new Date()
@@ -51,11 +48,11 @@ const fetchData = async () => {
     const toISO = to.toISOString()
     const fromISO = from.toISOString()
 
-    // 查找各指标的传感器
+    // 查找该设备的各指标传感器
     const [tempSensors, humSensors, soilSensors] = await Promise.all([
-      api.getZoneSensors(zoneId, 'temperature'),
-      api.getZoneSensors(zoneId, 'humidity'),
-      api.getZoneSensors(zoneId, 'soil_moisture'),
+      api.getDeviceSensors(deviceId.value, 'temperature'),
+      api.getDeviceSensors(deviceId.value, 'humidity'),
+      api.getDeviceSensors(deviceId.value, 'soil_moisture'),
     ])
     const tempId = tempSensors[0]?.id
     const humId = humSensors[0]?.id

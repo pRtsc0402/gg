@@ -31,12 +31,8 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  const publicPaths = ['/home', '/login', '/register']
-  const isPublic = publicPaths.some(p => to.path.startsWith(p))
-  const auth = useAuthStore()
-  if (!isPublic && !auth.token) {
-    return { path: '/login', query: { redirect: to.fullPath } }
-  }
+  // 关闭登录验证：不再根据 token 拦截路由，所有页面均可访问
+  return true
 })
 
 export default router
