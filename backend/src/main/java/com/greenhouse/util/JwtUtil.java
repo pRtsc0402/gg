@@ -3,34 +3,34 @@ package com.greenhouse.util;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
+import com.auth0.jwt.interfaces.JWTVerifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.util.Date;
 
 @Component
 public class JwtUtil {
-    private final Algorithm algorithm;
-    private final String issuer;
+    @Value("${jwt.secret}")
+    private String secret;
 
-    public JwtUtil(@Value("${jwt.secret}") String secret,
-                   @Value("${jwt.issuer}") String issuer) {
-        this.algorithm = Algorithm.HMAC256(secret);
-        this.issuer = issuer;
-    }
+    @Value("${jwt.issuer}")
+    private String issuer;
 
-    public String createToken(String username, long ttlSeconds) {
+    public String generateToken(String subject, long ttlSeconds) {
+        Algorithm alg = Algorithm.HMAC256(secret);
         Instant now = Instant.now();
         return JWT.create()
                 .withIssuer(issuer)
-                .withSubject(username)
-                .withIssuedAt(Date.from(now))
-                .withExpiresAt(Date.from(now.plusSeconds(ttlSeconds)))
-                .sign(algorithm);
+                .withSubject(subject)
+                .withIssuedAt(java.util.Date.from(now))
+                .withExpiresAt(java.util.Date.from(now.plusSeconds(ttlSeconds)))
+                .sign(alg);
     }
 
     public DecodedJWT verify(String token) {
-        return JWT.require(algorithm).withIssuer(issuer).build().verify(token);
+        Algorithm alg = Algorithm.HMAC256(secret);
+        JWTVerifier verifier = JWT.require(alg).withIssuer(issuer).build();
+        return verifier.verify(token);
     }
 }

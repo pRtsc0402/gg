@@ -2,135 +2,107 @@ package com.greenhouse.controller;
 
 import com.greenhouse.model.Device;
 import com.greenhouse.model.Zone;
-import com.greenhouse.model.Species;
+import com.greenhouse.model.Sensor;
 import com.greenhouse.repository.DeviceRepository;
 import com.greenhouse.repository.ZoneRepository;
-import com.greenhouse.repository.SpeciesRepository;
 import com.greenhouse.repository.SensorRepository;
-import com.greenhouse.repository.SensorReadingRepository;
+import com.greenhouse.service.MetricsService;
+import com.greenhouse.dto.LatestMetricDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Optional;
-import org.springframework.transaction.annotation.Transactional;
-import com.greenhouse.dto.DeviceDto;
-import com.greenhouse.dto.SpeciesDto;
+import java.util.Map;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:5173")
+@RequestMapping("/")
 public class DeviceController {
     private final DeviceRepository deviceRepository;
     private final ZoneRepository zoneRepository;
-    private final SpeciesRepository speciesRepository;
     private final SensorRepository sensorRepository;
-    private final SensorReadingRepository sensorReadingRepository;
+    private final MetricsService metricsService;
 
-    public DeviceController(DeviceRepository deviceRepository, ZoneRepository zoneRepository, SpeciesRepository speciesRepository, SensorRepository sensorRepository, SensorReadingRepository sensorReadingRepository) {
+    public DeviceController(DeviceRepository deviceRepository, ZoneRepository zoneRepository, SensorRepository sensorRepository, MetricsService metricsService) {
         this.deviceRepository = deviceRepository;
         this.zoneRepository = zoneRepository;
-        this.speciesRepository = speciesRepository;
         this.sensorRepository = sensorRepository;
-        this.sensorReadingRepository = sensorReadingRepository;
+        this.metricsService = metricsService;
     }
 
-    // ---- Device CRUD under Zone ----
     @PostMapping("/zones/{zoneId}/devices")
-    public ResponseEntity<?> createDevice(@PathVariable Long zoneId, @RequestBody Device payload) {
-        Optional<Zone> zoneOpt = zoneRepository.findById(zoneId);
-        if (zoneOpt.isEmpty()) return ResponseEntity.notFound().build();
+    public ResponseEntity<?> createDevice(@PathVariable Long zoneId, @RequestBody Map<String, Object> payload) {
+        Zone zone = zoneRepository.findById(zoneId).orElse(null);
+        if (zone == null) return ResponseEntity.notFound().build();
         Device d = new Device();
-        d.setZone(zoneOpt.get());
-        d.setName(payload.getName());
-        d.setModel(payload.getModel());
-        d.setSerialNo(payload.getSerialNo());
-        d.setIsActive(payload.getIsActive() != null ? payload.getIsActive() : Boolean.TRUE);
+        d.setZone(zone);
+        d.setName((String) payload.getOrDefault("name", "Unnamed"));
+        d.setModel((String) payload.get("model"));
+        d.setSerialNo((String) payload.get("serialNo"));
+        Object isActive = payload.get("isActive");
+        if (isActive instanceof Boolean) d.setIsActive((Boolean) isActive);
         deviceRepository.save(d);
-        return ResponseEntity.ok(new DeviceDto(d.getId(), d.getName(), d.getModel(), d.getSerialNo(), d.getIsActive()));
+        // Auto-create sensors for this device only if none exist
+        java.util.List<Sensor> existing = sensorRepository.findByDevice_Id(d.getId());
+        if (existing == null || existing.isEmpty()) {
+            Sensor temp = new Sensor();
+            temp.setDevice(d);
+            temp.setMetric("temperature");
+            temp.setUnit("degC");
+            sensorRepository.save(temp);
+
+            Sensor humidity = new Sensor();
+            humidity.setDevice(d);
+            humidity.setMetric("humidity");
+            humidity.setUnit("%");
+            sensorRepository.save(humidity);
+
+            Sensor soil = new Sensor();
+            soil.setDevice(d);
+            soil.setMetric("soil_moisture");
+            soil.setUnit("%");
+            sensorRepository.save(soil);
+        }
+        return ResponseEntity.ok(d);
+    }
+
+    @GetMapping("/devices/{deviceId}/metrics/latest")
+    public ResponseEntity<java.util.List<LatestMetricDto>> getLatestMetricsByDevice(@PathVariable Long deviceId) {
+        return ResponseEntity.ok(metricsService.getLatestMetricsByDevice(deviceId));
+    }
+
+    @GetMapping("/devices/{deviceId}/sensors")
+    public ResponseEntity<java.util.List<Map<String, Object>>> getDeviceSensors(@PathVariable Long deviceId, @RequestParam(required = false) String metric) {
+        java.util.List<Sensor> sensors = sensorRepository.findByDevice_Id(deviceId);
+        java.util.List<Map<String, Object>> dto = new java.util.ArrayList<>();
+        for (Sensor s : sensors) {
+            if (metric != null && !metric.isBlank() && !metric.equalsIgnoreCase(s.getMetric())) continue;
+            java.util.Map<String, Object> m = new java.util.HashMap<>();
+            m.put("id", s.getId());
+            m.put("metric", s.getMetric());
+            m.put("unit", s.getUnit());
+            dto.add(m);
+        }
+        return ResponseEntity.ok(dto);
     }
 
     @PutMapping("/devices/{deviceId}")
-    public ResponseEntity<?> updateDevice(@PathVariable Long deviceId, @RequestBody Device payload) {
-        Optional<Device> devOpt = deviceRepository.findById(deviceId);
-        if (devOpt.isEmpty()) return ResponseEntity.notFound().build();
-        Device d = devOpt.get();
-        if (payload.getName() != null) d.setName(payload.getName());
-        if (payload.getModel() != null) d.setModel(payload.getModel());
-        if (payload.getSerialNo() != null) d.setSerialNo(payload.getSerialNo());
-        if (payload.getIsActive() != null) d.setIsActive(payload.getIsActive());
+    public ResponseEntity<?> updateDevice(@PathVariable Long deviceId, @RequestBody Map<String, Object> payload) {
+        Device d = deviceRepository.findById(deviceId).orElse(null);
+        if (d == null) return ResponseEntity.notFound().build();
+        if (payload.containsKey("name")) d.setName((String) payload.get("name"));
+        if (payload.containsKey("model")) d.setModel((String) payload.get("model"));
+        if (payload.containsKey("serialNo")) d.setSerialNo((String) payload.get("serialNo"));
+        if (payload.containsKey("isActive")) {
+            Object isActive = payload.get("isActive");
+            if (isActive instanceof Boolean) d.setIsActive((Boolean) isActive);
+        }
         deviceRepository.save(d);
-        return ResponseEntity.ok(new DeviceDto(d.getId(), d.getName(), d.getModel(), d.getSerialNo(), d.getIsActive()));
+        return ResponseEntity.ok(d);
     }
 
     @DeleteMapping("/devices/{deviceId}")
-    @Transactional
     public ResponseEntity<?> deleteDevice(@PathVariable Long deviceId) {
-        Optional<Device> devOpt = deviceRepository.findById(deviceId);
-        if (devOpt.isEmpty()) return ResponseEntity.notFound().build();
-
-        // 删除物种
-        List<Species> species = speciesRepository.findByDevice_Id(deviceId);
-        if (!species.isEmpty()) {
-            speciesRepository.deleteAll(species);
-        }
-
-        // 删除传感器及其读数
-        List<com.greenhouse.model.Sensor> sensors = sensorRepository.findByDevice_Id(deviceId);
-        for (com.greenhouse.model.Sensor s : sensors) {
-            sensorReadingRepository.deleteBySensor_Id(s.getId());
-        }
-        if (!sensors.isEmpty()) {
-            sensorRepository.deleteAll(sensors);
-        }
-
-        // 最后删除设备
-        deviceRepository.deleteById(deviceId);
-        return ResponseEntity.noContent().build();
-    }
-
-    // ---- Species CRUD under Device ----
-    @GetMapping("/devices/{deviceId}/species")
-    public ResponseEntity<List<SpeciesDto>> listSpecies(@PathVariable Long deviceId) {
         if (!deviceRepository.existsById(deviceId)) return ResponseEntity.notFound().build();
-        List<SpeciesDto> list = speciesRepository.findByDevice_Id(deviceId).stream()
-                .map(s -> new SpeciesDto(s.getId(), s.getName(), s.getDescription(), s.getImageUrl()))
-                .toList();
-        return ResponseEntity.ok(list);
-    }
-
-    @PostMapping("/devices/{deviceId}/species")
-    public ResponseEntity<?> createSpecies(@PathVariable Long deviceId, @RequestBody Species payload) {
-        Optional<Device> devOpt = deviceRepository.findById(deviceId);
-        if (devOpt.isEmpty()) return ResponseEntity.notFound().build();
-        Species s = new Species();
-        s.setDevice(devOpt.get());
-        s.setName(payload.getName());
-        s.setDescription(payload.getDescription());
-        s.setImageUrl(payload.getImageUrl());
-        speciesRepository.save(s);
-        return ResponseEntity.ok(new SpeciesDto(s.getId(), s.getName(), s.getDescription(), s.getImageUrl()));
-    }
-
-    @PutMapping("/devices/{deviceId}/species/{speciesId}")
-    public ResponseEntity<?> updateSpecies(@PathVariable Long deviceId, @PathVariable Long speciesId, @RequestBody Species payload) {
-        Optional<Species> sOpt = speciesRepository.findById(speciesId);
-        if (sOpt.isEmpty()) return ResponseEntity.notFound().build();
-        Species s = sOpt.get();
-        if (!s.getDevice().getId().equals(deviceId)) return ResponseEntity.badRequest().body("Device mismatch");
-        if (payload.getName() != null) s.setName(payload.getName());
-        if (payload.getDescription() != null) s.setDescription(payload.getDescription());
-        if (payload.getImageUrl() != null) s.setImageUrl(payload.getImageUrl());
-        speciesRepository.save(s);
-        return ResponseEntity.ok(new SpeciesDto(s.getId(), s.getName(), s.getDescription(), s.getImageUrl()));
-    }
-
-    @DeleteMapping("/devices/{deviceId}/species/{speciesId}")
-    public ResponseEntity<?> deleteSpecies(@PathVariable Long deviceId, @PathVariable Long speciesId) {
-        Optional<Species> sOpt = speciesRepository.findById(speciesId);
-        if (sOpt.isEmpty()) return ResponseEntity.notFound().build();
-        Species s = sOpt.get();
-        if (!s.getDevice().getId().equals(deviceId)) return ResponseEntity.badRequest().body("Device mismatch");
-        speciesRepository.deleteById(speciesId);
-        return ResponseEntity.noContent().build();
+        deviceRepository.deleteById(deviceId);
+        return ResponseEntity.ok().build();
     }
 }

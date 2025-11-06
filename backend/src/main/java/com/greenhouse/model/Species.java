@@ -2,7 +2,6 @@ package com.greenhouse.model;
 
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "species")
@@ -25,14 +24,15 @@ public class Species {
     @Column(length = 255)
     private String imageUrl;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt = LocalDateTime.now();
+    // species type/category (e.g., plant/animal/fungi/other)
+    @Column(name = "type", length = 32)
+    private String type;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-
-    @PreUpdate
-    public void onUpdate() { this.updatedAt = LocalDateTime.now(); }
+    // suitability ranges
+    private Double tempMin; // °C
+    private Double tempMax; // °C
+    private Double soilMoistureMin; // %
+    private Double soilMoistureMax; // %
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -44,8 +44,14 @@ public class Species {
     public void setDescription(String description) { this.description = description; }
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
+    public Double getTempMin() { return tempMin; }
+    public void setTempMin(Double tempMin) { this.tempMin = tempMin; }
+    public Double getTempMax() { return tempMax; }
+    public void setTempMax(Double tempMax) { this.tempMax = tempMax; }
+    public Double getSoilMoistureMin() { return soilMoistureMin; }
+    public void setSoilMoistureMin(Double soilMoistureMin) { this.soilMoistureMin = soilMoistureMin; }
+    public Double getSoilMoistureMax() { return soilMoistureMax; }
+    public void setSoilMoistureMax(Double soilMoistureMax) { this.soilMoistureMax = soilMoistureMax; }
 }

@@ -56,6 +56,9 @@ const activeMenu = computed(() => route.path.startsWith('/spider')
         <el-button type="primary" size="small" @click="router.push('/login')">
           登录
         </el-button>
+        <el-button type="success" size="small" @click="router.push('/register')">
+          注册
+        </el-button>
       </template>
     </div>
   </el-header>

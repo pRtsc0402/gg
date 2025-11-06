@@ -1,4 +1,4 @@
-﻿<script setup lang="ts">
+<script setup lang="ts">
 import { ref } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
@@ -40,6 +40,7 @@ async function onSubmit() {
         </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="loading" @click="onSubmit">登录</el-button>
+          <el-button type="success" link @click="router.push('/register')" style="margin-left:8px;">没有账号？去注册</el-button>
         </el-form-item>
         <el-alert v-if="error" type="error" :title="error" show-icon />
       </el-form>

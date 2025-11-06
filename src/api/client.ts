@@ -16,6 +16,8 @@ function getTokenFromStorage() {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const token = getTokenFromStorage();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, {
     headers,
     ...init,
@@ -26,6 +28,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 async function requestForm<T>(path: string, form: FormData, extra?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {};
+  const token = getTokenFromStorage();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers,

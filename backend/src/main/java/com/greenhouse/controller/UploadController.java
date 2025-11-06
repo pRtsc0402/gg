@@ -1,36 +1,43 @@
 package com.greenhouse.controller;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.time.LocalDateTime;
+import java.nio.file.Paths;
+import java.time.Instant;
 import java.util.Map;
 
 @RestController
-@CrossOrigin(origins = "http://localhost:5173")
+@RequestMapping("/uploads")
 public class UploadController {
-    @PostMapping("/uploads/species")
-    public ResponseEntity<?> uploadSpecies(@RequestParam("file") MultipartFile file) throws IOException {
-        if (file.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of("message", "file is empty"));
+    @PostMapping("/species")
+    public ResponseEntity<?> uploadSpecies(@RequestPart("file") MultipartFile file, HttpServletRequest request) throws IOException {
+        if (file == null || file.isEmpty()) {
+            return ResponseEntity.badRequest().body("file is required");
         }
-        String baseUploadDir = System.getProperty("user.dir") + "/uploads/species";
-        Files.createDirectories(Path.of(baseUploadDir));
-        String ext = "";
-        String original = file.getOriginalFilename();
-        if (original != null && original.contains(".")) {
-            ext = original.substring(original.lastIndexOf('.'));
-        }
-        String filename = String.format("%d_%s%s", System.currentTimeMillis(), java.util.UUID.randomUUID(), ext);
-        Path dest = Path.of(baseUploadDir, filename);
-        Files.copy(file.getInputStream(), dest, StandardCopyOption.REPLACE_EXISTING);
-        String url = "/uploads/species/" + filename;
-        return ResponseEntity.ok(Map.of("url", url, "uploadedAt", LocalDateTime.now().toString()));
+        Path root = Paths.get("uploads/species");
+        Files.createDirectories(root);
+        String original = StringUtils.cleanPath(file.getOriginalFilename() != null ? file.getOriginalFilename() : "image");
+        String name = Instant.now().toEpochMilli() + "_" + original;
+        Path dest = root.resolve(name);
+        Files.write(dest, file.getBytes());
+        // Static resources are served from 'file:uploads/', so '/species/...'
+        // maps to 'uploads/species/...'
+        String relative = "/species/" + name; // served by static locations
+        String absolute = String.format("%s://%s:%d%s",
+                request.getScheme(),
+                request.getServerName(),
+                request.getServerPort(),
+                relative);
+        return ResponseEntity.ok(Map.of("url", absolute));
     }
 }
