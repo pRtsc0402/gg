@@ -9,6 +9,7 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
     java.util.List<Sensor> findByDevice_Zone_Id(Long zoneId);
     java.util.List<Sensor> findByDevice_Zone_IdAndMetric(Long zoneId, String metric);
     java.util.List<Sensor> findByDevice_Id(Long deviceId);
+    void deleteByDevice_Id(Long deviceId);
 
     @Query("select s from Sensor s where s.device.zone.id = :zoneId and s.metric in :metrics")
     java.util.List<Sensor> findByZoneIdAndMetrics(@Param("zoneId") Long zoneId,

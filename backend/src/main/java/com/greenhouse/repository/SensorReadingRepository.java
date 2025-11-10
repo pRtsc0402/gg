@@ -51,11 +51,13 @@ public interface SensorReadingRepository extends JpaRepository<SensorReading, Lo
         String getZoneName();
         Double getAvgTemp();
         Double getAvgHum();
+        Double getAvgSoil();
     }
 
     @Query(value = "SELECT z.id AS zoneId, z.name AS zoneName, " +
             "AVG(CASE WHEN s.metric='temperature' THEN r.value END) AS avgTemp, " +
-            "AVG(CASE WHEN s.metric='humidity' THEN r.value END) AS avgHum " +
+            "AVG(CASE WHEN s.metric='humidity' THEN r.value END) AS avgHum, " +
+            "AVG(CASE WHEN s.metric='soil_moisture' THEN r.value END) AS avgSoil " +
             "FROM zones z " +
             "JOIN devices d ON d.zone_id = z.id " +
             "JOIN sensors s ON s.device_id = d.id " +

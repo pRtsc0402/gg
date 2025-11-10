@@ -6,10 +6,14 @@ import com.greenhouse.model.Sensor;
 import com.greenhouse.repository.DeviceRepository;
 import com.greenhouse.repository.ZoneRepository;
 import com.greenhouse.repository.SensorRepository;
+import com.greenhouse.repository.AlertRepository;
+import com.greenhouse.repository.SpeciesRepository;
 import com.greenhouse.service.MetricsService;
+import com.greenhouse.repository.SensorReadingRepository;
 import com.greenhouse.dto.LatestMetricDto;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.transaction.Transactional;
 
 import java.util.Map;
 
@@ -19,16 +23,23 @@ public class DeviceController {
     private final DeviceRepository deviceRepository;
     private final ZoneRepository zoneRepository;
     private final SensorRepository sensorRepository;
+    private final AlertRepository alertRepository;
+    private final SpeciesRepository speciesRepository;
     private final MetricsService metricsService;
+    private final SensorReadingRepository sensorReadingRepository;
 
-    public DeviceController(DeviceRepository deviceRepository, ZoneRepository zoneRepository, SensorRepository sensorRepository, MetricsService metricsService) {
+    public DeviceController(DeviceRepository deviceRepository, ZoneRepository zoneRepository, SensorRepository sensorRepository, AlertRepository alertRepository, SpeciesRepository speciesRepository, MetricsService metricsService, SensorReadingRepository sensorReadingRepository) {
         this.deviceRepository = deviceRepository;
         this.zoneRepository = zoneRepository;
         this.sensorRepository = sensorRepository;
+        this.alertRepository = alertRepository;
+        this.speciesRepository = speciesRepository;
         this.metricsService = metricsService;
+        this.sensorReadingRepository = sensorReadingRepository;
     }
 
     @PostMapping("/zones/{zoneId}/devices")
+    @Transactional
     public ResponseEntity<?> createDevice(@PathVariable Long zoneId, @RequestBody Map<String, Object> payload) {
         Zone zone = zoneRepository.findById(zoneId).orElse(null);
         if (zone == null) return ResponseEntity.notFound().build();
@@ -47,18 +58,24 @@ public class DeviceController {
             temp.setDevice(d);
             temp.setMetric("temperature");
             temp.setUnit("degC");
+            temp.setCalibrationOffset(0d);
+            temp.setIsActive(Boolean.TRUE);
             sensorRepository.save(temp);
 
             Sensor humidity = new Sensor();
             humidity.setDevice(d);
             humidity.setMetric("humidity");
             humidity.setUnit("%");
+            humidity.setCalibrationOffset(0d);
+            humidity.setIsActive(Boolean.TRUE);
             sensorRepository.save(humidity);
 
             Sensor soil = new Sensor();
             soil.setDevice(d);
             soil.setMetric("soil_moisture");
             soil.setUnit("%");
+            soil.setCalibrationOffset(0d);
+            soil.setIsActive(Boolean.TRUE);
             sensorRepository.save(soil);
         }
         return ResponseEntity.ok(d);
@@ -100,9 +117,29 @@ public class DeviceController {
     }
 
     @DeleteMapping("/devices/{deviceId}")
+    @Transactional
     public ResponseEntity<?> deleteDevice(@PathVariable Long deviceId) {
         if (!deviceRepository.existsById(deviceId)) return ResponseEntity.notFound().build();
-        deviceRepository.deleteById(deviceId);
-        return ResponseEntity.ok().build();
+        try {
+            // Cleanup dependent data under this device to keep DB consistent
+            java.util.List<Sensor> sensors = sensorRepository.findByDevice_Id(deviceId);
+            for (Sensor s : sensors) {
+                sensorReadingRepository.deleteBySensor_Id(s.getId());
+                alertRepository.deleteBySensor_Id(s.getId());
+            }
+            // delete sensors under device
+            sensorRepository.deleteByDevice_Id(deviceId);
+            // delete species linked to the device
+            speciesRepository.deleteByDevice_Id(deviceId);
+            // finally delete device
+            deviceRepository.deleteById(deviceId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            // Return a clearer message to help troubleshooting constraints
+            return ResponseEntity.status(500).body(java.util.Map.of(
+                    "error", "delete_failed",
+                    "message", e.getMessage()
+            ));
+        }
     }
 }

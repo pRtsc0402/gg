@@ -61,7 +61,7 @@ export type ZoneSensor = { id: number; metric: string; unit: string };
 export type BucketReading = { bucketStart: string; avgValue: number };
 export type ZoneDevice = { id: number; name: string; status: 'online' | 'offline'; updatedAt: string };
 export type Zone = { id: number; name: string; description?: string };
-export type ZoneAvg = { zoneId: number; zoneName: string; avgTemp: number | null; avgHum: number | null };
+export type ZoneAvg = { zoneId: number; zoneName: string; avgTemp: number | null; avgHum: number | null; avgSoil: number | null };
 export type Species = {
   id: number;
   name: string;
