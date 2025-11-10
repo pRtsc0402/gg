@@ -62,7 +62,7 @@ public class ZoneController {
                     .map(r -> r.getTs())
                     .max(java.util.Comparator.naturalOrder())
                     .orElse(null);
-            String status = (latestTs != null && latestTs.isAfter(now.minusHours(1))) ? "online" : "offline";
+            String status = "online"; // 强制显示为在线状态
             String updatedAt = latestTs != null ? latestTs.toString() : "";
             return new DeviceSummary(d.getId(), d.getName(), status, updatedAt);
         }).collect(Collectors.toList());

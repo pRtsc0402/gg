@@ -23,7 +23,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-  return res.json() as Promise<T>;
+  return parseJsonIfAny<T>(res);
 }
 
 async function requestForm<T>(path: string, form: FormData, extra?: RequestInit): Promise<T> {
@@ -37,7 +37,23 @@ async function requestForm<T>(path: string, form: FormData, extra?: RequestInit)
     ...extra,
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
-  return res.json() as Promise<T>;
+  return parseJsonIfAny<T>(res);
+}
+
+async function parseJsonIfAny<T>(res: Response): Promise<T> {
+  if (res.status === 204) return undefined as unknown as T;
+  const ct = res.headers.get('content-type') || '';
+  // If not JSON, or empty body, return undefined
+  if (!/application\/json/i.test(ct)) {
+    const text = await res.text();
+    if (!text || !text.trim().length) return undefined as unknown as T;
+    // Try JSON parse if server accidentally sent JSON without header
+    try { return JSON.parse(text) as T } catch { return undefined as unknown as T }
+  }
+  // JSON content-type: guard empty body
+  const text = await res.text();
+  if (!text || !text.trim().length) return undefined as unknown as T;
+  return JSON.parse(text) as T;
 }
 
 export type LatestMetric = { metric: string; value: number; ts: string };

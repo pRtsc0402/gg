@@ -33,10 +33,6 @@ const activeMenu = computed(() => route.path.startsWith('/spider')
     <el-menu-item index="/honey">
       <span>🍯 蜂房区</span>
     </el-menu-item>
-    <el-menu-item index="/monitor">
-      <el-icon><DataAnalysis /></el-icon>
-      <span>📊 数据监控区</span>
-    </el-menu-item>
     <el-menu-item v-if="auth.isAdmin" index="/admin">
       <span>👑 管理员面板</span>
     </el-menu-item>

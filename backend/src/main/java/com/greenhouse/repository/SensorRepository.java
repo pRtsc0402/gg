@@ -13,4 +13,8 @@ public interface SensorRepository extends JpaRepository<Sensor, Long> {
     @Query("select s from Sensor s where s.device.zone.id = :zoneId and s.metric in :metrics")
     java.util.List<Sensor> findByZoneIdAndMetrics(@Param("zoneId") Long zoneId,
                                                  @Param("metrics") java.util.List<String> metrics);
+
+    // Eagerly load device and zone to avoid LazyInitializationException when open-in-view is disabled
+    @Query("select s from Sensor s left join fetch s.device d left join fetch d.zone")
+    java.util.List<Sensor> findAllWithDeviceAndZone();
 }

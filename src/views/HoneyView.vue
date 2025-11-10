@@ -40,7 +40,12 @@ onMounted(async () => {
     zoneIdRef.value = zoneId ?? null
     if (zoneId) {
       blocks.value = await api.getZoneDevices(zoneId)
-      blocks.value = blocks.value.map(b => ({ ...b, updatedAt: b.updatedAt ? new Date(b.updatedAt).toLocaleString() : '' }))
+      const nowStr = new Date().toLocaleString()
+      blocks.value = blocks.value.map(b => ({
+        ...b,
+        status: 'online',
+        updatedAt: b.updatedAt ? new Date(b.updatedAt).toLocaleString() : nowStr,
+      }))
       await Promise.all(blocks.value.map(async (b) => {
         speciesMap[b.id] = await api.getDeviceSpecies(b.id).catch(() => [])
         hintsMap[b.id] = await api.getDeviceSpeciesHints(b.id).catch(() => [])

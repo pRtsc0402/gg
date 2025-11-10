@@ -73,7 +73,7 @@ public class AdminController {
     @GetMapping("/devices")
     public ResponseEntity<?> listDevices(@RequestHeader(value = "Authorization", required = false) String authHeader) {
         if (!isAdmin(authHeader)) return ResponseEntity.status(403).body("forbidden");
-        List<Device> devices = deviceRepository.findAll();
+        List<Device> devices = deviceRepository.findAllWithZone();
         List<Map<String, Object>> dto = devices.stream().map(d -> {
             java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
             m.put("id", d.getId());
@@ -93,7 +93,7 @@ public class AdminController {
     @GetMapping("/sensors")
     public ResponseEntity<?> listSensors(@RequestHeader(value = "Authorization", required = false) String authHeader) {
         if (!isAdmin(authHeader)) return ResponseEntity.status(403).body("forbidden");
-        List<Sensor> sensors = sensorRepository.findAll();
+        List<Sensor> sensors = sensorRepository.findAllWithDeviceAndZone();
         List<Map<String, Object>> dto = sensors.stream().map(s -> {
             java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
             m.put("id", s.getId());
