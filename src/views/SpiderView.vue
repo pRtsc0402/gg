@@ -20,6 +20,7 @@ const speciesForm = reactive({
   name: '',
   description: '',
   imageUrl: '',
+  type: '',
   tempMin: null as number | null,
   tempMax: null as number | null,
   soilMoistureMin: null as number | null,
@@ -122,6 +123,7 @@ function openAddSpecies(deviceId: number) {
   speciesForm.name = ''
   speciesForm.description = ''
   speciesForm.imageUrl = ''
+  speciesForm.type = ''
   speciesForm.tempMin = null
   speciesForm.tempMax = null
   speciesForm.soilMoistureMin = null
@@ -148,6 +150,7 @@ async function submitAddSpecies() {
       name: speciesForm.name,
       description: speciesForm.description,
       imageUrl: speciesForm.imageUrl,
+      type: speciesForm.type,
       tempMin: speciesForm.tempMin ?? undefined,
       tempMax: speciesForm.tempMax ?? undefined,
       soilMoistureMin: speciesForm.soilMoistureMin ?? undefined,
@@ -159,6 +162,7 @@ async function submitAddSpecies() {
         name: s.name,
         description: s.description || '',
         imageUrl: up.url,
+        type: speciesForm.type,
         tempMin: speciesForm.tempMin ?? undefined,
         tempMax: speciesForm.tempMax ?? undefined,
         soilMoistureMin: speciesForm.soilMoistureMin ?? undefined,
@@ -179,6 +183,7 @@ function openEditSpecies(deviceId: number, s: Species) {
   speciesForm.name = s.name
   speciesForm.description = s.description || ''
   speciesForm.imageUrl = s.imageUrl || ''
+  speciesForm.type = s.type || ''
   speciesForm.tempMin = (typeof s.tempMin === 'number') ? s.tempMin : null
   speciesForm.tempMax = (typeof s.tempMax === 'number') ? s.tempMax : null
   speciesForm.soilMoistureMin = (typeof s.soilMoistureMin === 'number') ? s.soilMoistureMin : null
@@ -199,6 +204,7 @@ async function submitEditSpecies() {
       name: speciesForm.name,
       description: speciesForm.description,
       imageUrl,
+      type: speciesForm.type,
       tempMin: speciesForm.tempMin ?? undefined,
       tempMax: speciesForm.tempMax ?? undefined,
       soilMoistureMin: speciesForm.soilMoistureMin ?? undefined,
@@ -323,7 +329,7 @@ function statusClass(s: 'ok' | 'low' | 'high' | 'unknown') {
       <el-button type="primary" :loading="submitting" @click="submitEditBlock">保存</el-button>
     </template>
   </el-dialog>
-  
+
   <!-- 新增物种 -->
   <el-dialog v-model="dialog.addSpeciesDeviceId" title="新增物种" width="520px" :close-on-click-modal="false">
     <el-form label-width="90px">
@@ -331,10 +337,12 @@ function statusClass(s: 'ok' | 'low' | 'high' | 'unknown') {
       <el-form-item label="简介"><el-input type="textarea" v-model="speciesForm.description" placeholder="简介" /></el-form-item>
       <el-form-item label="类型">
         <el-select v-model="speciesForm.type" placeholder="选择类型">
-          <el-option label="草本" value="草本" />
-          <el-option label="木本" value="木本" />
-          <el-option label="多年生" value="多年生" />
-          <el-option label="蜜源" value="蜜源" />
+          <el-option label="蛛形纲" value="蛛形纲" />
+          <el-option label="甲壳纲" value="甲壳纲" />
+          <el-option label="多足纲" value="多足纲" />
+          <el-option label="昆虫纲" value="昆虫纲" />
+          <el-option label="软体动物" value="软体动物" />
+          <el-option label="爬行动物" value="爬行动物" />
         </el-select>
       </el-form-item>
       <el-form-item label="最低温度(C)">
@@ -368,10 +376,12 @@ function statusClass(s: 'ok' | 'low' | 'high' | 'unknown') {
       <el-form-item label="简介"><el-input type="textarea" v-model="speciesForm.description" /></el-form-item>
       <el-form-item label="类型">
         <el-select v-model="speciesForm.type" placeholder="选择类型">
-          <el-option label="草本" value="草本" />
-          <el-option label="木本" value="木本" />
-          <el-option label="多年生" value="多年生" />
-          <el-option label="蜜源" value="蜜源" />
+          <el-option label="蛛形纲" value="蛛形纲" />
+          <el-option label="甲壳纲" value="甲壳纲" />
+          <el-option label="多足纲" value="多足纲" />
+          <el-option label="昆虫纲" value="昆虫纲" />
+          <el-option label="软体动物" value="软体动物" />
+          <el-option label="爬行动物" value="爬行动物" />
         </el-select>
       </el-form-item>
       <el-form-item label="最低温度(C)">
